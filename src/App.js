@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ThemeProvider, CssBaseline, Snackbar } from '@mui/material';
+import { Analytics } from '@vercel/analytics/react';
 import { useSpotifyAuth } from './hooks/useSpotifyAuth';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
@@ -10,6 +11,7 @@ import AppHeader from './components/AppHeader';
 import SupportDialog from './components/SupportDialog';
 import { SpotifyAttribution } from './components/AuraSleeve';
 import Icon from './components/Icon';
+import { sanitizeAnalyticsEvent } from './utils/analytics';
 
 const App = () => {
   const accessToken = useSpotifyAuth();
@@ -31,6 +33,7 @@ const App = () => {
       </div>
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} notify={notify} />
       <Snackbar key={notice?.key} open={Boolean(notice)} autoHideDuration={5000} onClose={() => setNotice(null)} message={notice?.message} action={<button type="button" className="icon-button" onClick={() => setNotice(null)} aria-label="Dismiss message"><Icon name="close" size={18} /></button>} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ bottom: { xs: 'calc(88px + env(safe-area-inset-bottom))', sm: 24 } }} />
+      <Analytics beforeSend={sanitizeAnalyticsEvent} />
     </ThemeProvider>
   );
 };
