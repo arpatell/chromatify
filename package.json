@@ -1,27 +1,27 @@
 {
-  "name": "spotifyaestheticaura",
-  "version": "0.1.0",
+  "name": "chromatify",
+  "version": "1.0.0",
   "private": true,
+  "description": "Turn your Spotify listening into a shareable color aura.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arpatell/Chromatify.git"
+  },
+  "license": "PolyForm-Strict-1.0.0",
+  "author": "arpatell",
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^7.2.0",
-    "@testing-library/jest-dom": "^5.16.5",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
     "@vercel/analytics": "^2.0.1",
     "axios": "^1.4.0",
+    "color-convert": "^1.9.3",
     "colorthief": "^2.4.0",
-    "cors-anywhere": "^0.4.4",
     "html2canvas": "^1.4.1",
-    "jwt-decode": "^3.1.2",
     "qrcode.react": "^4.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.14.0",
-    "react-scripts": "5.0.1",
-    "spotify-web-api-js": "^1.5.2",
-    "web-vitals": "^2.1.4"
+    "react-scripts": "5.0.1"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -54,6 +54,13 @@
     ]
   },
   "devDependencies": {
-    "babel-plugin-styled-components": "^2.1.4"
+    "@testing-library/jest-dom": "^5.17.0",
+    "@testing-library/react": "^13.4.0",
+    "@types/color-convert": "^1.9.0",
+    "@types/jest": "^27.5.2",
+    "@types/node": "^20.19.43",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "typescript": "^4.9.5"
   }
 }
