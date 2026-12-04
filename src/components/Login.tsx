@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { getSpotifyAuthUrl } from '../config/spotify';
+import { readStoredToken } from '../hooks/useSpotifyAuth';
 import { AuraSleeve, ColorPalette, SAMPLE_AURA } from './AuraSleeve';
 import { WRAPPED_STOPS } from '../services/thermal';
 import Icon from './Icon';
 
-export default function Login() {
+interface LoginProps {
+  /** Return to the generator; used when the stored Spotify token is still valid. */
+  onContinue: () => void;
+}
+
+export default function Login({ onContinue }: LoginProps) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState('');
   const handleLogin = async () => {
+    if (readStoredToken()) { onContinue(); return; }
     setIsConnecting(true); setError('');
     try { window.location.assign(await getSpotifyAuthUrl()); }
     catch { setError('Spotify couldn’t open. Please try again.'); setIsConnecting(false); }

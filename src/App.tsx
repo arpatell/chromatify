@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { ThemeProvider, CssBaseline, Snackbar } from '@mui/material';
 import { Analytics } from '@vercel/analytics/react';
 import { useSpotifyAuth } from './hooks/useSpotifyAuth';
@@ -24,19 +24,39 @@ const App = () => {
   const [supportOpen, setSupportOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [notice, setNotice] = useState<{ message: string; key: number } | null>(null);
-  const sharedAura = useMemo(() => readSharedAura(window.location.search), []);
+  const [sharedAura, setSharedAura] = useState(() => readSharedAura(window.location.search));
+  // The home screen can be shown while signed in (from the wordmark); Connect then returns to the generator.
+  const [home, setHome] = useState(false);
   const notify = (message: string) => setNotice({ message, key: Date.now() });
-  const signedOut = !accessToken && !sharedAura;
+  const showLogin = home || (!accessToken && !sharedAura);
+
+  useEffect(() => {
+    const restore = (event: PopStateEvent) => {
+      setHome(Boolean((event.state as { home?: boolean } | null)?.home));
+      setSharedAura(readSharedAura(window.location.search));
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  const goHome = () => {
+    window.history.pushState({ home: true }, '', '/');
+    setSharedAura(null);
+    setHome(true);
+  };
+  const continueToApp = () => {
+    window.history.pushState(null, '', '/');
+    setHome(false);
+  };
 
   return (
     <ThemeProvider theme={appTheme}>
       <CssBaseline />
       <div className="app-grain" style={{ '--grain': `url(${process.env.PUBLIC_URL}/grain.png)` } as CSSProperties} aria-hidden="true" />
-      <div className={`app-backdrop${signedOut ? '' : ' app-backdrop--quiet'}`} aria-hidden="true"><ThermalField colors={BACKDROP_COLORS} stops={BRAND_STOPS} layout="backdrop" resolution={0.25} /></div>
+      <div className={`app-backdrop${showLogin ? '' : ' app-backdrop--quiet'}`} aria-hidden="true"><ThermalField colors={BACKDROP_COLORS} stops={BRAND_STOPS} layout="backdrop" resolution={0.25} /></div>
       <div className="app-shell">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <AppHeader onSupport={() => setSupportOpen(true)} connected={Boolean(accessToken)} />
-        {signedOut ? <Login /> : <Dashboard accessToken={accessToken} sharedAura={sharedAura} notify={notify} />}
+        <AppHeader onSupport={() => setSupportOpen(true)} onHome={goHome} connected={Boolean(accessToken)} />
+        {showLogin ? <Login onContinue={continueToApp} /> : <Dashboard accessToken={accessToken} sharedAura={sharedAura} notify={notify} />}
         <footer className="app-footer"><SpotifyAttribution /><div className="footer-links"><button type="button" className="footer-link" onClick={() => setPrivacyOpen(true)}>Privacy</button><a className="icon-button" href="https://github.com/arpatell/Chromatify" target="_blank" rel="noopener noreferrer" aria-label="Chromatify on GitHub" title="View on GitHub"><Icon name="github" size={18} /></a></div></footer>
       </div>
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} notify={notify} />

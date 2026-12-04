@@ -11,7 +11,8 @@ interface TokenResponse {
   expires_in?: number;
 }
 
-const readStoredToken = (): string | null => {
+/** The stored access token if it hasn't expired; an expired one is cleared. */
+export const readStoredToken = (): string | null => {
   const token = localStorage.getItem(TOKEN_KEY);
   const expiry = localStorage.getItem(EXPIRY_KEY);
   if (!token || !expiry || Date.now() > parseInt(expiry, 10)) {

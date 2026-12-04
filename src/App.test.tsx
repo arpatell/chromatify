@@ -52,6 +52,27 @@ test('a stored, unexpired token goes straight to the generator', () => {
   expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
 });
 
+test('the wordmark returns a signed-in listener to the home screen, and Connect goes straight back', async () => {
+  localStorage.setItem('spotify_access_token', 'token');
+  localStorage.setItem('token_expiry', String(Date.now() + 60_000));
+  render(<App />);
+  fireEvent.click(screen.getByRole('link', { name: 'Chromatify home' }));
+  await paletteNamesSettled();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Discover your musical aura.');
+  expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Connect Spotify' }));
+  expect(screen.getByRole('button', { name: 'Generate my aura' })).toBeInTheDocument();
+});
+
+test('the wordmark leaves a shared aura for the home screen', async () => {
+  visit('?aura=ac86ed&aura_name=Velvet%20Echo&owner=Alex&range=long_term&palette=ac86ed-ed997e&songs=%5B%7B%22name%22%3A%22First%22%2C%22artist%22%3A%22Band%22%7D%5D');
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: 'Alex’s Chromatify' });
+  fireEvent.click(screen.getByRole('link', { name: 'Chromatify home' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Discover your musical aura.' })).toBeInTheDocument();
+  await paletteNamesSettled();
+});
+
 test('an expired token is discarded', async () => {
   localStorage.setItem('spotify_access_token', 'token');
   localStorage.setItem('token_expiry', String(Date.now() - 1));
