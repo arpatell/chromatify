@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import type { ColorMode } from '../types';
 
 const STORAGE_KEY = 'chromatify-theme';
 
-export const useColorMode = () => {
-  const [mode, setMode] = useState(() => {
+/** Light/dark preference, persisted to localStorage and mirrored onto <html>. Defaults to dark. */
+export const useColorMode = (): [ColorMode, () => void] => {
+  const [mode, setMode] = useState<ColorMode>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
     } catch {
