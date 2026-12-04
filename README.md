@@ -14,6 +14,7 @@ Chromatify reads your Spotify top tracks, pulls the colors out of their album ar
 
 **Try it at: [chromatify.vercel.app](https://chromatify.vercel.app)**
 
+<a href="https://chromatify.vercel.app"><img src="docs/preview.jpg" alt="Chromatify's connect page: 'Discover your musical aura.' in lime beside an example aura card named Chroma Refrain, with its three colors listed below" width="900" /></a>
 
 </div>
 
