@@ -14,7 +14,7 @@ export default function Login() {
   };
   return (
     <main id="main-content" className="login-layout">
-      <div className="login-copy"><h1>Discover your musical aura.</h1><p className="login-description">Chromatify pulls the colors from the album covers of your most-played songs and blends them into one aura.</p><button type="button" className="button button-primary connect-button" onClick={handleLogin} disabled={isConnecting}>{isConnecting ? 'Connecting…' : 'Connect Spotify'}<Icon name="arrow" size={20} /></button>{error && <p className="inline-error" role="alert">{error}</p>}<div className="login-how"><span className="small-spectrum" aria-hidden="true" /><span>Made from the colors in your album artwork.</span></div></div>
+      <div className="login-copy"><h1>Discover your musical aura.</h1><p className="login-description">Chromatify pulls the colors from the album covers of your most-played songs and blends them into one aura.</p><button type="button" className="button button-primary connect-button" onClick={handleLogin} disabled={isConnecting}>{isConnecting ? 'Connecting…' : 'Connect Spotify'}<Icon name="arrow" size={20} /></button>{error && <p className="inline-error" role="alert">{error}</p>}</div>
       <div className="login-preview"><div className="preview-caption"><span>Example aura</span><Icon name="arrow" size={18} /></div><AuraSleeve result={SAMPLE_AURA} stops={WRAPPED_STOPS} /><ColorPalette result={SAMPLE_AURA} /></div>
     </main>
   );
