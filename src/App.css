@@ -69,8 +69,6 @@ p { line-height: 1.6; }
 .login-description { font-size: 17px; color: var(--ink); opacity: .86; max-width: 38ch; margin-top: 28px; }
 .connect-button { margin-top: 34px; min-height: 58px; padding-inline: 30px; font-size: 16px; }
 .login-note { margin-top: 16px; font-size: 13px; color: var(--muted); }
-.login-how { display: flex; align-items: center; gap: 12px; margin-top: 48px; font-size: 13px; color: var(--muted); }
-.small-spectrum { width: 42px; height: 14px; display: inline-block; flex-shrink: 0; border-radius: 999px; background: linear-gradient(90deg, #c45248 0 33.33%, #2fd27c 33.33% 66.66%, #4f80e3 66.66%); }
 .login-preview { width: min(100%, 440px); justify-self: end; }
 .preview-caption { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
 .login-preview .color-palette { margin-top: 18px; }
@@ -294,7 +292,6 @@ a.track-row:hover { background: rgba(244, 241, 234, .05); }
   .login-description { font-size: 16px; margin-top: 22px; }
   .connect-button { width: 100%; margin-top: 28px; }
   .login-note { text-align: center; }
-  .login-how { display: none; }
   .login-preview { width: 100%; justify-self: stretch; }
   .status-message { align-items: flex-start; flex-direction: column; gap: 6px; padding: 16px 20px; }
   .app-dialog .MuiDialogTitle-root { padding: 20px 20px 10px; }
