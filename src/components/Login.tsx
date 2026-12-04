@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { getSpotifyAuthUrl } from '../config/spotify';
 import { AuraSleeve, ColorPalette, SAMPLE_AURA } from './AuraSleeve';
 import Icon from './Icon';

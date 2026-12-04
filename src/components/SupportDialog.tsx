@@ -1,14 +1,21 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import { QRCodeSVG } from 'qrcode.react';
 import { KOFI_URL, SUPPORT_WALLETS } from '../config/support';
 import { copyText } from '../utils/sharing';
 import Icon from './Icon';
+import type { Notify } from '../types';
 
-export default function SupportDialog({ open, onClose, notify }) {
+interface SupportDialogProps {
+  open: boolean;
+  onClose: () => void;
+  notify: Notify;
+}
+
+export default function SupportDialog({ open, onClose, notify }: SupportDialogProps) {
   const [selected, setSelected] = useState('sol');
   const [cryptoOpen, setCryptoOpen] = useState(false);
-  const wallet = SUPPORT_WALLETS.find((item) => item.id === selected);
+  const wallet = SUPPORT_WALLETS.find((item) => item.id === selected) ?? SUPPORT_WALLETS[0];
   const copyAddress = async () => {
     try { await copyText(wallet.address); notify(`${wallet.network} address copied.`); }
     catch { notify('Copy is unavailable. Select and copy the address below.'); }

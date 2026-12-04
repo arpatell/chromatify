@@ -1,14 +1,17 @@
-import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import Dashboard from './Dashboard';
 import { generateAura } from '../services/auraService';
+import type { AuraResult, Track } from '../types';
 
 jest.mock('../services/auraService', () => ({ generateAura: jest.fn() }));
-jest.mock('../services/sharedTrackService', () => ({ loadSharedTrackArtwork: async (songs) => songs }));
+jest.mock('../services/sharedTrackService', () => ({ loadSharedTrackArtwork: async (songs: Track[]) => songs }));
 jest.mock('./AuraSleeve', () => ({ AuraSleeve: () => <div />, ColorPalette: () => <div /> }));
 jest.mock('./SharePanel', () => () => <section data-testid="share-panel"><button>Save image</button><button>Copy link</button></section>);
 
-const result = { auraColor: '#ac86ed', auraName: 'Daydream Stereo', ownerName: 'Alex', createdAt: '2026-10-21T10:00:00.000Z', timeRange: 'short_term', top3Colors: ['#ac86ed'], topSongs: [] };
+const mockedGenerateAura = generateAura as jest.Mock;
+const stubMatchMedia = (matches: boolean) => { window.matchMedia = (() => ({ matches })) as unknown as typeof window.matchMedia; };
+
+const result: AuraResult = { auraColor: '#ac86ed', auraName: 'Daydream Stereo', ownerName: 'Alex', createdAt: '2026-10-21T10:00:00.000Z', timeRange: 'short_term', top3Colors: ['#ac86ed'], topSongs: [] };
 
 test('shared results retain the original owner and date while allowing re-sharing', async () => {
   const { container } = render(<Dashboard sharedAura={result} notify={() => {}} />);
@@ -16,7 +19,7 @@ test('shared results retain the original owner and date while allowing re-sharin
   expect(screen.getByRole('link', { name: 'Make your aura' })).toBeTruthy();
   expect(screen.getByTestId('share-panel')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Share this aura' })).toBeTruthy();
-  expect(container.querySelector('time').getAttribute('dateTime')).toBe(result.createdAt);
+  expect(container.querySelector('time')?.getAttribute('dateTime')).toBe(result.createdAt);
   expect(screen.getByRole('heading', { name: 'Top three colors' })).toBeTruthy();
 });
 
@@ -28,7 +31,7 @@ test('older links retain a friendly anonymous heading without an invented creati
 });
 
 test('owners can still share their generated results', async () => {
-  generateAura.mockResolvedValue(result);
+  mockedGenerateAura.mockResolvedValue(result);
   render(<Dashboard accessToken="test-token" notify={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'Generate my aura' }));
   expect(await screen.findByTestId('share-panel')).toBeTruthy();
@@ -38,7 +41,7 @@ test('owners can still share their generated results', async () => {
 test('the shared-page invitation starts after four seconds and stops when its animation ends', async () => {
   jest.useFakeTimers();
   const matchMedia = window.matchMedia;
-  window.matchMedia = () => ({ matches: false });
+  stubMatchMedia(false);
   try {
     render(<Dashboard sharedAura={result} notify={() => {}} />);
     const link = screen.getByRole('link', { name: 'Make your aura' });
@@ -57,7 +60,7 @@ test('the shared-page invitation starts after four seconds and stops when its an
 test('reduced motion keeps the invitation still', async () => {
   jest.useFakeTimers();
   const matchMedia = window.matchMedia;
-  window.matchMedia = () => ({ matches: true });
+  stubMatchMedia(true);
   try {
     render(<Dashboard sharedAura={result} notify={() => {}} />);
     await act(async () => { jest.advanceTimersByTime(20000); });
