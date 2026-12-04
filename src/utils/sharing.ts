@@ -1,37 +1,44 @@
-export const TIME_RANGES = [
+import type { AuraResult, Hex, TimeRange, Track } from '../types';
+
+export const TIME_RANGES: ReadonlyArray<{ value: TimeRange; label: string }> = [
   { value: 'short_term', label: 'Last month' },
   { value: 'medium_term', label: 'Last 6 months' },
   { value: 'long_term', label: 'All time' },
 ];
 
-export const getTimeRangeLabel = (value) => TIME_RANGES.find((range) => range.value === value)?.label || 'Last month';
+export const isTimeRange = (value: unknown): value is TimeRange => TIME_RANGES.some((range) => range.value === value);
 
-const isHex = (value) => typeof value === 'string' && /^#?[a-f\d]{6}$/i.test(value);
-const asHex = (value) => `#${value.replace('#', '').toLowerCase()}`;
+export const getTimeRangeLabel = (value: string | null | undefined): string =>
+  TIME_RANGES.find((range) => range.value === value)?.label || 'Last month';
 
-export const normalizeDisplayName = (value) => {
+const TRACK_ID = /^[a-zA-Z0-9]{22}$/;
+const isTrackId = (id: unknown): id is string => typeof id === 'string' && TRACK_ID.test(id);
+const isHex = (value: unknown): value is string => typeof value === 'string' && /^#?[a-f\d]{6}$/i.test(value);
+const asHex = (value: string): Hex => `#${value.replace('#', '').toLowerCase()}`;
+
+export const normalizeDisplayName = (value: unknown): string => {
   if (typeof value !== 'string') return '';
   const printable = Array.from(value).filter((character) => {
-    const code = character.codePointAt(0);
+    const code = character.codePointAt(0) ?? 0;
     return code >= 32 && (code < 127 || code > 159);
   }).join('');
   const name = printable.replace(/\s+/g, ' ').trim();
   return Array.from(name).slice(0, 80).join('');
 };
 
-export const normalizeCreatedAt = (value) => {
+export const normalizeCreatedAt = (value: unknown): string => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) return '';
   const date = new Date(value);
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value.slice(0, 10)) return '';
   return date.toISOString();
 };
 
-export const getCreationDateLabel = (value) => {
+export const getCreationDateLabel = (value: unknown): string => {
   const date = normalizeCreatedAt(value);
   return date ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(date)) : '';
 };
 
-export const buildShareUrl = (result, origin = window.location.origin) => {
+export const buildShareUrl = (result: AuraResult, origin: string = window.location.origin): string => {
   const params = new URLSearchParams({
     aura: result.auraColor.replace('#', ''),
     aura_name: result.auraName,
@@ -39,7 +46,7 @@ export const buildShareUrl = (result, origin = window.location.origin) => {
     palette: result.top3Colors.map((color) => color.replace('#', '')).join('-'),
     palette_names: JSON.stringify(result.top3Names || []),
     songs: JSON.stringify(result.topSongs.slice(0, 5).map((song) => ({
-      ...(typeof song.id === 'string' && /^[a-zA-Z0-9]{22}$/.test(song.id) ? { id: song.id } : {}),
+      ...(isTrackId(song.id) ? { id: song.id } : {}),
       name: song.name,
       artist: song.artists?.[0]?.name || 'Unknown artist',
     }))),
@@ -51,49 +58,62 @@ export const buildShareUrl = (result, origin = window.location.origin) => {
   return `${origin}/?${params.toString()}`;
 };
 
-export const readSharedAura = (search) => {
-  const params = new URLSearchParams(search);
-  if (!isHex(params.get('aura'))) return null;
+interface SharedSong {
+  id?: unknown;
+  name?: unknown;
+  artist?: unknown;
+}
 
-  const auraColor = asHex(params.get('aura'));
-  const palette = (params.get('palette') || '').split('-').filter(isHex).slice(0, 3).map(asHex);
-  const range = params.get('range');
-  let paletteNames = [];
+const parseSongs = (raw: string): SharedSong[] => {
   try {
-    const names = JSON.parse(params.get('palette_names') || '[]');
-    if (Array.isArray(names)) paletteNames = names.slice(0, 3).map((name) => typeof name === 'string' ? name.slice(0, 80) : 'Color');
-  } catch { /* Older links did not include palette names. */ }
-  const rawSongs = (params.get('songs') || '').slice(0, 6000);
-  let songs;
-  try {
-    songs = JSON.parse(rawSongs);
-    if (!Array.isArray(songs)) songs = [];
+    const songs: unknown = JSON.parse(raw);
+    return Array.isArray(songs) ? songs : [];
   } catch {
     // Also accept links produced by the previous dashboard.
-    songs = rawSongs.split(' | ').filter(Boolean).map((song) => {
+    return raw.split(' | ').filter(Boolean).map((song) => {
       const [name, ...artist] = song.split(' - ');
       return { name, artist: artist.join(' - ') };
     });
   }
+};
+
+/** Rebuild an aura from share-link query params, discarding anything that isn't safe to render. */
+export const readSharedAura = (search: string): AuraResult | null => {
+  const params = new URLSearchParams(search);
+  const aura = params.get('aura');
+  if (!isHex(aura)) return null;
+
+  const auraColor = asHex(aura);
+  const palette = (params.get('palette') || '').split('-').filter(isHex).slice(0, 3).map(asHex);
+  const range = params.get('range');
+  let paletteNames: string[] = [];
+  try {
+    const names: unknown = JSON.parse(params.get('palette_names') || '[]');
+    if (Array.isArray(names)) paletteNames = names.slice(0, 3).map((name) => typeof name === 'string' ? name.slice(0, 80) : 'Color');
+  } catch { /* Older links did not include palette names. */ }
+  const songs = parseSongs((params.get('songs') || '').slice(0, 6000));
 
   return {
     auraColor,
     ownerName: normalizeDisplayName(params.get('owner')),
     createdAt: normalizeCreatedAt(params.get('created')),
     auraName: (params.get('aura_name') || 'Music aura').slice(0, 80),
-    timeRange: TIME_RANGES.some((item) => item.value === range) ? range : 'short_term',
+    timeRange: isTimeRange(range) ? range : 'short_term',
     top3Colors: palette.length ? palette : [auraColor],
     top3Names: paletteNames,
-    topSongs: songs.filter((song) => song && typeof song.name === 'string').slice(0, 5).map((song, index) => ({
-      id: typeof song.id === 'string' && /^[a-zA-Z0-9]{22}$/.test(song.id) ? song.id : `shared-${index}`,
-      ...(typeof song.id === 'string' && /^[a-zA-Z0-9]{22}$/.test(song.id) ? { external_urls: { spotify: `https://open.spotify.com/track/${song.id}` } } : {}),
-      name: song.name.slice(0, 150),
-      artists: [{ name: typeof song.artist === 'string' ? song.artist.slice(0, 150) : 'Unknown artist' }],
-    })),
+    topSongs: songs
+      .filter((song): song is SharedSong & { name: string } => Boolean(song) && typeof song.name === 'string')
+      .slice(0, 5)
+      .map((song, index): Track => ({
+        id: isTrackId(song.id) ? song.id : `shared-${index}`,
+        ...(isTrackId(song.id) ? { external_urls: { spotify: `https://open.spotify.com/track/${song.id}` } } : {}),
+        name: song.name.slice(0, 150),
+        artists: [{ name: typeof song.artist === 'string' ? song.artist.slice(0, 150) : 'Unknown artist' }],
+      })),
   };
 };
 
-export const copyText = async (text) => {
+export const copyText = async (text: string): Promise<void> => {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -102,7 +122,7 @@ export const copyText = async (text) => {
   } catch {
     // Some browsers expose clipboard access but reject the permission.
   }
-  const previousFocus = document.activeElement;
+  const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const input = document.createElement('textarea');
   input.value = text;
   input.setAttribute('readonly', '');

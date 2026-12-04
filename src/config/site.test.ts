@@ -13,3 +13,5 @@ test.each([
   process.env.REACT_APP_SITE_URL = configured;
   expect(require('./site').PRODUCTION_SITE_HOST).toBe(expected);
 });
+
+export {};
