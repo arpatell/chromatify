@@ -1,17 +1,23 @@
 import { fetchTopSongs, getSongColors, getSongListenCounts } from './spotifyService';
-import { calculateAuraColor, getTop3Colors, arrayToHex } from './colorService';
+import { calculateAuraColor, getTop3Colors, arrayToHex, isRgb } from './colorService';
 import { getColorNames } from './colorNamesService';
 import { getAuraName } from './auraNaming';
 import { fetchDisplayName } from './profileService';
+import type { AuraResult, RGB, TimeRange, Track } from '../types';
 
-// Keep the existing count-weighted calculation, with track rank as its fallback.
-const weightedColors = (songs, colors, counts) => {
+type ListenCounts = Record<string, number>;
+
+/**
+ * Repeat each song's color in proportion to its play count so frequent
+ * listens pull the blend harder. Without counts, chart rank is the weight.
+ */
+export const weightedColors = (songs: Track[], colors: RGB[], counts: ListenCounts): RGB[] => {
   const hasCounts = Object.values(counts).some((count) => Number(count) > 0);
   const maxCount = Math.max(...songs.map((song) => counts[song.id] ?? 0), 1);
-  const pool = [];
+  const pool: RGB[] = [];
   songs.forEach((song, index) => {
     const color = colors[index];
-    if (!Array.isArray(color) || color.length !== 3) return;
+    if (!isRgb(color)) return;
     const repeats = hasCounts
       ? Math.max(1, Math.round(((counts[song.id] ?? 0) / maxCount) * 5))
       : Math.max(1, songs.length - index);
@@ -20,12 +26,13 @@ const weightedColors = (songs, colors, counts) => {
   return pool.length ? pool : colors;
 };
 
-const rankedColors = (songs, colors, counts) => {
+/** Up to three distinct song colors, most-played first, then by chart rank. */
+export const rankedColors = (songs: Track[], colors: RGB[], counts: ListenCounts): RGB[] => {
   const ranked = songs.map((song, index) => ({ color: colors[index], count: counts[song.id] ?? 0, index }))
-    .filter((entry) => Array.isArray(entry.color) && entry.color.length === 3)
+    .filter((entry) => isRgb(entry.color))
     .sort((a, b) => b.count - a.count || a.index - b.index);
-  const selected = [];
-  const seen = new Set();
+  const selected: RGB[] = [];
+  const seen = new Set<string>();
   ranked.forEach(({ color }) => {
     const hex = arrayToHex(color);
     if (selected.length >= 3 || seen.has(hex)) return;
@@ -35,26 +42,29 @@ const rankedColors = (songs, colors, counts) => {
   return selected;
 };
 
-export const generateAura = async (accessToken, timeRange) => {
+/** Build a complete aura for the signed-in listener, or null when Spotify has no top tracks for the range. */
+export const generateAura = async (accessToken: string, timeRange: TimeRange): Promise<AuraResult | null> => {
   const songs = await fetchTopSongs(accessToken, timeRange);
   if (!songs.length) return null;
   const [colors, counts, ownerName] = await Promise.all([
-    getSongColors(accessToken, songs),
-    getSongListenCounts(accessToken, songs, timeRange).catch(() => Object.fromEntries(songs.map((song) => [song.id, 0]))),
+    getSongColors(songs),
+    getSongListenCounts(accessToken, songs, timeRange).catch((): ListenCounts => Object.fromEntries(songs.map((song) => [song.id, 0]))),
     fetchDisplayName(accessToken),
   ]);
   const pool = weightedColors(songs, colors, counts);
   const aura = calculateAuraColor(pool);
   const ranked = rankedColors(songs, colors, counts);
   const palette = ranked.length ? ranked : await getTop3Colors(pool);
+  const top3Colors = palette.map(arrayToHex);
+  const auraColor = arrayToHex(aura);
   return {
     ownerName,
     createdAt: new Date().toISOString(),
-    auraColor: arrayToHex(aura),
-    auraName: getAuraName({ auraColor: arrayToHex(aura), palette: palette.map(arrayToHex), songs }),
+    auraColor,
+    auraName: getAuraName({ auraColor, palette: top3Colors, songs }),
     timeRange,
-    top3Colors: palette.map(arrayToHex),
-    top3Names: await getColorNames(palette.map(arrayToHex)),
+    top3Colors,
+    top3Names: await getColorNames(top3Colors),
     topSongs: songs,
     songColors: Object.fromEntries(songs.map((song, index) => [song.id, arrayToHex(colors[index])])),
   };
