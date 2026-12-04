@@ -1,38 +1,47 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { ThemeProvider, CssBaseline, Snackbar } from '@mui/material';
 import { Analytics } from '@vercel/analytics/react';
 import { useSpotifyAuth } from './hooks/useSpotifyAuth';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
-import { createAppTheme } from './theme';
-import { useColorMode } from './hooks/useColorMode';
+import { appTheme } from './theme';
 import { readSharedAura } from './utils/sharing';
 import AppHeader from './components/AppHeader';
 import SupportDialog from './components/SupportDialog';
+import PrivacyDialog from './components/PrivacyDialog';
+import ThermalField from './components/ThermalField';
+import { BRAND_STOPS } from './services/thermal';
 import { SpotifyAttribution } from './components/AuraSleeve';
 import Icon from './components/Icon';
 import { sanitizeAnalyticsEvent } from './utils/analytics';
 
+// The page-wide field uses the chrome palette; aura cards use each listener's own colors.
+// Seeds the backdrop's shape; its bands are the orb logo's ramp.
+const BACKDROP_COLORS = ['#5b49d6', '#7c8df0', '#f87163'];
+
 const App = () => {
   const accessToken = useSpotifyAuth();
-  const [mode, toggleTheme] = useColorMode();
   const [supportOpen, setSupportOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [notice, setNotice] = useState<{ message: string; key: number } | null>(null);
-  const theme = useMemo(() => createAppTheme(mode), [mode]);
   const sharedAura = useMemo(() => readSharedAura(window.location.search), []);
   const notify = (message: string) => setNotice({ message, key: Date.now() });
+  const signedOut = !accessToken && !sharedAura;
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={appTheme}>
       <CssBaseline />
+      <div className="app-grain" style={{ '--grain': `url(${process.env.PUBLIC_URL}/grain.png)` } as CSSProperties} aria-hidden="true" />
+      <div className={`app-backdrop${signedOut ? '' : ' app-backdrop--quiet'}`} aria-hidden="true"><ThermalField colors={BACKDROP_COLORS} stops={BRAND_STOPS} layout="backdrop" resolution={0.25} /></div>
       <div className="app-shell">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <AppHeader mode={mode} onToggleTheme={toggleTheme} onSupport={() => setSupportOpen(true)} connected={Boolean(accessToken)} />
-        {accessToken || sharedAura ? <Dashboard accessToken={accessToken} sharedAura={sharedAura} notify={notify} /> : <Login />}
-        <footer className="app-footer"><SpotifyAttribution /><a className="icon-button" href="https://github.com/arpatell/Chromatify" target="_blank" rel="noopener noreferrer" aria-label="Chromatify on GitHub" title="View on GitHub"><Icon name="github" size={18} /></a></footer>
+        <AppHeader onSupport={() => setSupportOpen(true)} connected={Boolean(accessToken)} />
+        {signedOut ? <Login /> : <Dashboard accessToken={accessToken} sharedAura={sharedAura} notify={notify} />}
+        <footer className="app-footer"><SpotifyAttribution /><div className="footer-links"><button type="button" className="footer-link" onClick={() => setPrivacyOpen(true)}>Privacy</button><a className="icon-button" href="https://github.com/arpatell/Chromatify" target="_blank" rel="noopener noreferrer" aria-label="Chromatify on GitHub" title="View on GitHub"><Icon name="github" size={18} /></a></div></footer>
       </div>
       <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} notify={notify} />
-      <Snackbar key={notice?.key} open={Boolean(notice)} autoHideDuration={5000} onClose={() => setNotice(null)} message={notice?.message} action={<button type="button" className="icon-button" onClick={() => setNotice(null)} aria-label="Dismiss message"><Icon name="close" size={18} /></button>} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ bottom: { xs: 'calc(88px + env(safe-area-inset-bottom))', sm: 24 } }} />
+      <PrivacyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <Snackbar key={notice?.key} open={Boolean(notice)} autoHideDuration={5000} onClose={() => setNotice(null)} message={notice?.message} action={<button type="button" className="icon-button icon-button--ink" onClick={() => setNotice(null)} aria-label="Dismiss message"><Icon name="close" size={18} /></button>} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ bottom: { xs: 'calc(88px + env(safe-area-inset-bottom))', sm: 24 } }} />
       <Analytics beforeSend={sanitizeAnalyticsEvent} />
     </ThemeProvider>
   );

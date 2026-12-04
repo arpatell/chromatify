@@ -35,8 +35,8 @@ test('generation is deterministic and includes useful static content for ordinar
     generateSeoAssets({ publicDir: temp, siteUrl: 'https://music.example', env: { GOOGLE_SITE_VERIFICATION: 'proof" /><script>bad</script>' } });
     const home = fs.readFileSync(path.join(temp, 'index.html'), 'utf8');
     const about = fs.readFileSync(path.join(temp, 'about/index.html'), 'utf8');
-    assert(home.includes('Your music.<br />In full color.'));
-    assert(home.includes('Spotify listening history'));
+    assert(home.includes('<h1>Discover your musical aura.</h1>'));
+    assert(home.includes('album covers of your most-played songs'));
     assert(!home.includes('href="/about/"'));
     assert(!home.includes('<script>bad</script>'));
     assert(home.includes('proof&quot; /&gt;&lt;script&gt;'));

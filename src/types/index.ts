@@ -7,8 +7,6 @@ export type Hex = string;
 /** Spotify's listening windows for top-item endpoints. */
 export type TimeRange = 'short_term' | 'medium_term' | 'long_term';
 
-export type ColorMode = 'light' | 'dark';
-
 export interface SpotifyImage {
   url: string;
   width?: number | null;
