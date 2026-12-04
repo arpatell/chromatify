@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ThemeProvider, CssBaseline, Snackbar } from '@mui/material';
 import { Analytics } from '@vercel/analytics/react';
 import { useSpotifyAuth } from './hooks/useSpotifyAuth';
@@ -17,10 +17,10 @@ const App = () => {
   const accessToken = useSpotifyAuth();
   const [mode, toggleTheme] = useColorMode();
   const [supportOpen, setSupportOpen] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [notice, setNotice] = useState<{ message: string; key: number } | null>(null);
   const theme = useMemo(() => createAppTheme(mode), [mode]);
   const sharedAura = useMemo(() => readSharedAura(window.location.search), []);
-  const notify = (message) => setNotice({ message, key: Date.now() });
+  const notify = (message: string) => setNotice({ message, key: Date.now() });
 
   return (
     <ThemeProvider theme={theme}>

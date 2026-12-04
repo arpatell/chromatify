@@ -1,13 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { AuraExportCard } from './AuraSleeve';
 import { buildShareUrl, copyText, getTimeRangeLabel, getCreationDateLabel } from '../utils/sharing';
 import Icon from './Icon';
 import { getColorNames } from '../services/colorNamesService';
+import type { AuraResult, Notify } from '../types';
 
-export default function SharePanel({ result, notify }) {
-  const cardRef = useRef(null);
-  const [prepared, setPrepared] = useState(null);
+interface SharePanelProps {
+  result: AuraResult;
+  notify: Notify;
+}
+
+export default function SharePanel({ result, notify }: SharePanelProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [prepared, setPrepared] = useState<{ result: AuraResult; file: File } | null>(null);
   const [imageError, setImageError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const hasNativeShare = typeof navigator.share === 'function';
@@ -22,9 +28,9 @@ export default function SharePanel({ result, notify }) {
         await Promise.all([document.fonts?.ready, getColorNames(result.top3Colors)]);
         // Let the palette's async names commit before capturing the card.
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        if (cancelled) return;
+        if (cancelled || !cardRef.current) return;
         const canvas = await html2canvas(cardRef.current, { scale: 3, backgroundColor: '#121719', useCORS: true, logging: false });
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('Image export failed');
         if (!cancelled) setPrepared({ result, file: new File([blob], `chromatify-${result.timeRange}.png`, { type: 'image/png' }) });
       } catch {
@@ -59,7 +65,7 @@ export default function SharePanel({ result, notify }) {
       const date = getCreationDateLabel(result.createdAt);
       await navigator.share({ files: [file], title: result.ownerName ? `${result.ownerName}’s Chromatify` : 'Chromatify aura', text: `${result.auraName} — ${getTimeRangeLabel(result.timeRange).toLowerCase()} in color.${date ? ` Created ${date}.` : ''}` });
     } catch (error) {
-      if (error.name !== 'AbortError') notify('Sharing could not open. Use Save image or Copy link instead.');
+      if (!(error instanceof DOMException && error.name === 'AbortError')) notify('Sharing could not open. Use Save image or Copy link instead.');
     }
   };
   const copyLink = async () => {

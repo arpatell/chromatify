@@ -1,14 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { generateAura } from '../services/auraService';
 import { TIME_RANGES, copyText, getTimeRangeLabel, getCreationDateLabel } from '../utils/sharing';
 import { AuraSleeve, ColorPalette } from './AuraSleeve';
 import SharePanel from './SharePanel';
 import Icon from './Icon';
 import { loadSharedTrackArtwork } from '../services/sharedTrackService';
+import type { AuraResult, Hex, Notify, TimeRange } from '../types';
 
-export default function Dashboard({ accessToken, sharedAura, notify }) {
-  const [timeRange, setTimeRange] = useState('short_term');
-  const [result, setResult] = useState(sharedAura || null);
+interface DashboardProps {
+  accessToken?: string | null;
+  sharedAura?: AuraResult | null;
+  notify: Notify;
+}
+
+export default function Dashboard({ accessToken, sharedAura, notify }: DashboardProps) {
+  const [timeRange, setTimeRange] = useState<TimeRange>('short_term');
+  const [result, setResult] = useState<AuraResult | null>(sharedAura || null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isEmpty, setIsEmpty] = useState(false);
@@ -28,24 +35,25 @@ export default function Dashboard({ accessToken, sharedAura, notify }) {
     });
     return () => { active = false; };
   }, [sharedAura]);
-  const generate = async (range = timeRange) => {
+  const generate = async (range: TimeRange = timeRange) => {
+    if (!accessToken) return;
     setIsLoading(true); setError(''); setIsEmpty(false);
     try { const next = await generateAura(accessToken, range); setResult(next); setIsEmpty(!next); }
     catch { setError('Your aura couldn’t be generated. Check your connection and try again.'); }
     finally { setIsLoading(false); }
   };
-  const changeRange = (range) => { setTimeRange(range); if (result || isEmpty) generate(range); };
-  const copyColor = async (color) => {
+  const changeRange = (range: TimeRange) => { setTimeRange(range); if (result || isEmpty) generate(range); };
+  const copyColor = async (color: Hex) => {
     try { await copyText(color.toUpperCase()); notify(`${color.toUpperCase()} copied.`); }
     catch { notify(`Your color is ${color.toUpperCase()}. Copy it from the swatch label.`); }
   };
   const scrollToShare = () => {
-    document.getElementById('share')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-    document.querySelector('#share .button')?.focus({ preventScroll: true });
+    document.getElementById('share')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? ('instant' as ScrollBehavior) : 'smooth', block: 'start' });
+    document.querySelector<HTMLElement>('#share .button')?.focus({ preventScroll: true });
   };
   return (
     <main id="main-content" className={`dashboard${result ? ' dashboard--generated' : ''}`}>
-      <div className="page-intro"><div><h1>{sharedAura ? sharedTitle : 'Your music, in color.'}</h1><p>{sharedAura ? 'A music aura made from their top tracks and album artwork.' : 'A color story made from the music you keep coming back to.'}{sharedAura && creationDate && <><br /><time dateTime={result.createdAt}>Created {creationDate}</time></>}</p></div>{sharedAura && <a className={`button button-primary create-aura-link${highlightCreate ? ' create-aura-link--highlight' : ''}`} href="/" onAnimationEnd={() => setHighlightCreate(false)}>Make your aura<Icon name="arrow" size={18} /></a>}</div>
+      <div className="page-intro"><div><h1>{sharedAura ? sharedTitle : 'Your music, in color.'}</h1><p>{sharedAura ? 'A music aura made from their top tracks and album artwork.' : 'A color story made from the music you keep coming back to.'}{sharedAura && creationDate && <><br /><time dateTime={result?.createdAt}>Created {creationDate}</time></>}</p></div>{sharedAura && <a className={`button button-primary create-aura-link${highlightCreate ? ' create-aura-link--highlight' : ''}`} href="/" onAnimationEnd={() => setHighlightCreate(false)}>Make your aura<Icon name="arrow" size={18} /></a>}</div>
       {!sharedAura && <div className="generation-controls"><div className="range-control" role="group" aria-label="Listening time range">{TIME_RANGES.map((range, index) => <button type="button" key={range.value} aria-pressed={timeRange === range.value} disabled={isLoading} onClick={() => changeRange(range.value)}>{index === 1 ? '6 months' : range.label}</button>)}</div><button type="button" className={`button ${result ? 'button-secondary' : 'button-primary'} generate-button`} disabled={isLoading} onClick={() => generate()}><Icon name={isLoading || result ? 'refresh' : 'arrow'} size={18} className={isLoading ? 'loading-icon' : undefined} />{isLoading ? 'Finding your colors…' : result ? 'Refresh aura' : 'Generate my aura'}</button></div>}
       {error && <div className="status-message status-message--error" role="alert"><p>{error}{result ? ' Your previous aura is still here.' : ''}</p><button type="button" className="text-button" disabled={isLoading} onClick={() => generate()}>Try again<Icon name="refresh" size={16} /></button></div>}
       {isEmpty && !isLoading && <section className="empty-state" aria-labelledby="empty-title"><Icon name="music" size={36} /><h2 id="empty-title">A few more songs, a little more color.</h2><p>No top tracks were found for {getTimeRangeLabel(timeRange).toLowerCase()}. Try another time frame or come back after some listening.</p></section>}

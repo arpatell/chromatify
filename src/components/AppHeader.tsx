@@ -1,8 +1,16 @@
-import React from 'react';
 import Icon from './Icon';
 import AuraMark from './AuraMark';
 
-export default function AppHeader({ mode, onToggleTheme, onSupport, connected }) {
+import type { ColorMode } from '../types';
+
+interface AppHeaderProps {
+  mode: ColorMode;
+  onToggleTheme: () => void;
+  onSupport: () => void;
+  connected: boolean;
+}
+
+export default function AppHeader({ mode, onToggleTheme, onSupport, connected }: AppHeaderProps) {
   const disconnect = () => {
     localStorage.removeItem('spotify_access_token');
     localStorage.removeItem('token_expiry');

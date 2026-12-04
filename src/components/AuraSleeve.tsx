@@ -1,26 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type Ref } from 'react';
 import { getTimeRangeLabel, getCreationDateLabel } from '../utils/sharing';
 import { getAuraName } from '../services/auraNaming';
 import { getCachedColorName, getColorNames } from '../services/colorNamesService';
 import AuraMark from './AuraMark';
 import { PRODUCTION_SITE_HOST } from '../config/site';
 import { calculateAuraColor, arrayToHex } from '../services/colorService';
+import type { AuraResult, Hex, RGB } from '../types';
 
-const samplePalette = [[172, 134, 237], [237, 153, 126], [143, 196, 176]];
+const samplePalette: RGB[] = [[172, 134, 237], [237, 153, 126], [143, 196, 176]];
 const sampleColors = samplePalette.map(arrayToHex);
 const sampleAuraColor = arrayToHex(calculateAuraColor(samplePalette));
 
-export const SAMPLE_AURA = {
+export const SAMPLE_AURA: AuraResult = {
   auraColor: sampleAuraColor, auraName: getAuraName({ auraColor: sampleAuraColor, palette: sampleColors }), timeRange: 'short_term',
   top3Colors: sampleColors,
   top3Names: ['Violet', 'Peach', 'Seafoam'], topSongs: [],
 };
 
 // Bound the darkest possible blend, including motion, then lift only as needed.
-export function sleeveWash(colors) {
+export function sleeveWash(colors: Hex[]): number {
   const channels = colors.map((hex) => [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16)));
   const darkest = [0, 1, 2].map((index) => Math.min(...channels.map((rgb) => rgb[index])));
-  const luminance = (rgb) => rgb.reduce((sum, channel, index) => {
+  const luminance = (rgb: number[]): number => rgb.reduce((sum, channel, index) => {
     const value = channel / 255;
     return sum + (value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722][index];
   }, 0);
@@ -31,9 +32,15 @@ export function sleeveWash(colors) {
   return .55;
 }
 
-export function AuraSleeve({ result, compact = false, still = false }) {
+interface AuraSleeveProps {
+  result: AuraResult;
+  compact?: boolean;
+  still?: boolean;
+}
+
+export function AuraSleeve({ result, compact = false, still = false }: AuraSleeveProps) {
   const colors = result.top3Colors.length ? result.top3Colors : [result.auraColor];
-  const style = { '--aura-wash': sleeveWash([...colors, result.auraColor]), '--aura-color': result.auraColor, '--aura-first': colors[0], '--aura-second': colors[1] || colors[0], '--aura-third': colors[2] || result.auraColor };
+  const style = { '--aura-wash': sleeveWash([...colors, result.auraColor]), '--aura-color': result.auraColor, '--aura-first': colors[0], '--aura-second': colors[1] || colors[0], '--aura-third': colors[2] || result.auraColor } as CSSProperties;
   return (
     <div className={`aura-sleeve${compact ? ' aura-sleeve--compact' : ''}${still ? ' aura-sleeve--still' : ''}`} style={style}>
       <div className="aura-flow" aria-hidden="true" />
@@ -45,9 +52,14 @@ export function AuraSleeve({ result, compact = false, still = false }) {
   );
 }
 
-export function ColorPalette({ result, onCopy }) {
+interface ColorPaletteProps {
+  result: Pick<AuraResult, 'top3Colors'>;
+  onCopy?: (color: Hex) => void;
+}
+
+export function ColorPalette({ result, onCopy }: ColorPaletteProps) {
   const key = result.top3Colors.join(',');
-  const [resolved, setResolved] = useState({ key: '', names: [] });
+  const [resolved, setResolved] = useState<{ key: string; names: string[] }>({ key: '', names: [] });
   useEffect(() => {
     let active = true;
     getColorNames(key.split(',').filter(Boolean)).then((names) => {
@@ -72,7 +84,12 @@ export function SpotifyAttribution() {
   return <span className="spotify-attribution"><span>Made with</span><img src="/spotify-logo.png" alt="Spotify" width="72" height="22" /></span>;
 }
 
-export function AuraExportCard({ result, cardRef }) {
+interface AuraExportCardProps {
+  result: AuraResult;
+  cardRef?: Ref<HTMLDivElement>;
+}
+
+export function AuraExportCard({ result, cardRef }: AuraExportCardProps) {
   const creationDate = getCreationDateLabel(result.createdAt);
   return (
     <div className="export-card" ref={cardRef}>
