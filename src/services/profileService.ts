@@ -1,10 +1,11 @@
 import axios from 'axios';
 import { normalizeDisplayName } from '../utils/sharing';
 
-export async function fetchDisplayName(accessToken) {
+/** The user's public Spotify display name, or '' if it is unavailable. */
+export async function fetchDisplayName(accessToken: string | null | undefined): Promise<string> {
   if (!accessToken) return '';
   try {
-    const { data } = await axios.get('https://api.spotify.com/v1/me', {
+    const { data } = await axios.get<{ display_name?: string | null }>('https://api.spotify.com/v1/me', {
       headers: { Authorization: `Bearer ${accessToken}` },
       timeout: 5000,
     });

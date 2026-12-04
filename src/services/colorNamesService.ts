@@ -1,26 +1,42 @@
+import convert from 'color-convert';
 import vocabulary from '../data/abstractColorVocabulary.json';
-const convert = require('color-convert');
+import type { Hex } from '../types';
+
+type Lab = [number, number, number];
+interface CatalogEntry {
+  name: string;
+  lab: Lab;
+}
+interface ProviderColor {
+  requestedHex?: unknown;
+  name?: unknown;
+}
 
 // Only hex values are sent to Color.pizza. Never send Spotify or account data.
-const names = new Map();
-const pending = new Map();
-const abstractWords = new Set(vocabulary);
-let catalogPromise;
-const normalize = (value) => typeof value === 'string' && /^#?[0-9a-f]{6}$/i.test(value.trim()) ? `#${value.trim().replace('#', '').toUpperCase()}` : null;
+const names = new Map<Hex, string>();
+const pending = new Map<string, Promise<void>>();
+const abstractWords = new Set<string>(vocabulary);
+let catalogPromise: Promise<CatalogEntry[]> | undefined;
+const normalize = (value: unknown): Hex | null => typeof value === 'string' && /^#?[0-9a-f]{6}$/i.test(value.trim()) ? `#${value.trim().replace('#', '').toUpperCase()}` : null;
 
-export const getCachedColorName = (color) => names.get(normalize(color));
-export const isAbstractColorName = (name) => {
+export const getCachedColorName = (color: string): string | undefined => {
+  const hex = normalize(color);
+  return hex ? names.get(hex) : undefined;
+};
+
+/** True when every word of a name is in the vetted, non-food vocabulary. */
+export const isAbstractColorName = (name: unknown): name is string => {
   if (typeof name !== 'string' || !name.trim() || name.length > 100) return false;
   const words = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z]+/g);
   return Boolean(words?.length && words.every((word) => abstractWords.has(word)));
 };
 
-async function closestAbstractName(hex) {
+async function closestAbstractName(hex: Hex): Promise<string> {
   // Lazy-load a broad, vetted subset of the same provider's full catalog.
-  if (!catalogPromise) catalogPromise = import('../data/abstractColorNames.json').then(({ default: catalog }) => catalog.map(([name, color]) => ({ name, lab: convert.hex.lab.raw(color.slice(1)) })));
+  if (!catalogPromise) catalogPromise = import('../data/abstractColorNames.json').then(({ default: catalog }) => (catalog as Array<[string, string]>).map(([name, color]) => ({ name, lab: convert.hex.lab.raw(color.slice(1)) as Lab })));
   const catalog = await catalogPromise;
   const lab = convert.hex.lab.raw(hex.slice(1));
-  let closest;
+  let closest: string | undefined;
   let bestDistance = Infinity;
   catalog.forEach((entry) => {
     const distance = entry.lab.reduce((sum, channel, index) => sum + (channel - lab[index]) ** 2, 0);
@@ -29,14 +45,21 @@ async function closestAbstractName(hex) {
   return closest || hex;
 }
 
-const cacheName = (hex, name) => {
+const cacheName = (hex: Hex, name: string): void => {
   names.set(hex, name);
-  if (names.size > 256) names.delete(names.keys().next().value);
+  if (names.size > 256) {
+    const oldest = names.keys().next().value;
+    if (oldest !== undefined) names.delete(oldest);
+  }
 };
 
-export async function getColorNames(colors) {
+/**
+ * Human names for hex colors, in input order. Asks Color.pizza in one batched request,
+ * then falls back to the nearest local catalog color so naming also works offline.
+ */
+export async function getColorNames(colors: readonly unknown[]): Promise<string[]> {
   const normalized = colors.map(normalize);
-  const missing = [...new Set(normalized.filter((hex) => hex && !names.has(hex)))].sort();
+  const missing = [...new Set(normalized.filter((hex): hex is Hex => Boolean(hex) && !names.has(hex as Hex)))].sort();
   if (missing.length) {
     const key = missing.join(',');
     if (!pending.has(key)) {
@@ -48,11 +71,11 @@ export async function getColorNames(colors) {
             signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
           });
           if (!response.ok) return;
-          const data = await response.json();
+          const data: { colors?: unknown } = await response.json();
           if (!Array.isArray(data.colors)) return;
-          data.colors.forEach(({ requestedHex, name }) => {
+          data.colors.forEach(({ requestedHex, name }: ProviderColor) => {
             const hex = normalize(requestedHex);
-            if (missing.includes(hex) && isAbstractColorName(name)) {
+            if (hex && missing.includes(hex) && isAbstractColorName(name)) {
               cacheName(hex, name.trim());
             }
           });
@@ -71,5 +94,5 @@ export async function getColorNames(colors) {
     }
     await pending.get(key);
   }
-  return normalized.map((hex) => names.get(hex) || hex || 'Unknown');
+  return normalized.map((hex) => (hex && names.get(hex)) || hex || 'Unknown');
 }

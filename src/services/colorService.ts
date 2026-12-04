@@ -1,63 +1,47 @@
-import { getColorNames } from './colorNamesService';
 import ColorThief from 'colorthief';
-const convert = require('color-convert');
+import convert from 'color-convert';
+import type { Hex, RGB } from '../types';
 
-const DEFAULT_VIBRANT_COLOR = [116, 96, 255];
+export const DEFAULT_VIBRANT_COLOR: RGB = [116, 96, 255];
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
-const hueDistance = (h1, h2) => {
+const hueDistance = (h1: number, h2: number): number => {
   const diff = Math.abs(h1 - h2);
   return Math.min(diff, 360 - diff);
 };
 
-const toHsl = (rgbColor) => convert.rgb.hsl(rgbColor);
+const toHsl = (rgbColor: RGB): RGB => convert.rgb.hsl(rgbColor);
 
-const getChannelSpread = (rgbColor) => Math.max(...rgbColor) - Math.min(...rgbColor);
+const getChannelSpread = (rgbColor: RGB): number => Math.max(...rgbColor) - Math.min(...rgbColor);
 
-const parseHexToRgb = (hexColor) => {
-  if (typeof hexColor !== 'string') {
-    return null;
-  }
+export const isRgb = (value: unknown): value is RGB => Array.isArray(value) && value.length === 3;
 
-  const normalized = hexColor.trim().replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
-    return null;
-  }
-
-  return [
-    parseInt(normalized.slice(0, 2), 16),
-    parseInt(normalized.slice(2, 4), 16),
-    parseInt(normalized.slice(4, 6), 16),
-  ];
-};
-
-const toRgbColor = (value) => {
-  if (Array.isArray(value) && value.length === 3) {
-    return value;
-  }
-  return parseHexToRgb(value);
-};
-
-const isLowQualityColor = (rgbColor) => {
+const isLowQualityColor = (rgbColor: RGB): boolean => {
   const [, saturation, lightness] = toHsl(rgbColor);
   const channelSpread = getChannelSpread(rgbColor);
   return saturation < 26 || lightness < 17 || lightness > 88 || channelSpread < 18;
 };
 
-const getVibrancyScore = (rgbColor) => {
+const getVibrancyScore = (rgbColor: RGB): number => {
   const [, saturation, lightness] = toHsl(rgbColor);
   const channelSpread = getChannelSpread(rgbColor);
   const balancedLightness = 1 - Math.abs(lightness - 56) / 56;
   return saturation * 1.65 + channelSpread * 0.55 + balancedLightness * 42;
 };
 
-const getDistinctColors = (colors, limit = 3) => {
-  const ranked = colors
+interface RankedColor {
+  rgb: RGB;
+  score: number;
+  hsl: RGB;
+}
+
+const getDistinctColors = (colors: RGB[], limit = 3): RGB[] => {
+  const ranked: RankedColor[] = colors
     .map((rgb) => ({ rgb, score: getVibrancyScore(rgb), hsl: toHsl(rgb) }))
     .sort((a, b) => b.score - a.score);
 
-  const selected = [];
+  const selected: RankedColor[] = [];
   for (const entry of ranked) {
     const isDistinct = selected.every((existing) => {
       const hueGap = hueDistance(existing.hsl[0], entry.hsl[0]);
@@ -89,8 +73,9 @@ const getDistinctColors = (colors, limit = 3) => {
   return selected.map((entry) => entry.rgb);
 };
 
-const scorePalette = (palette) => {
-  const candidates = palette.filter((color) => Array.isArray(color) && color.length === 3);
+/** Order colors by vibrancy, dropping washed-out, near-black and near-white picks when anything better exists. */
+const scorePalette = (palette: readonly unknown[]): RGB[] => {
+  const candidates = palette.filter(isRgb);
   if (!candidates.length) {
     return [];
   }
@@ -104,7 +89,8 @@ const scorePalette = (palette) => {
     .map((entry) => entry.rgb);
 };
 
-export const extractColor = async (url) => {
+/** The most vibrant color in an album cover, or a default violet if the image can't be read. */
+export const extractColor = async (url: string): Promise<RGB> => {
   try {
     const image = new Image();
     image.crossOrigin = 'Anonymous';
@@ -131,7 +117,8 @@ export const extractColor = async (url) => {
   }
 };
 
-export const calculateAuraColor = (songColors) => {
+/** Blend song colors into one aura: a weighted circular hue mean, kept saturated and mid-light. */
+export const calculateAuraColor = (songColors: readonly unknown[] | null | undefined): RGB => {
   if (!songColors?.length) {
     return DEFAULT_VIBRANT_COLOR;
   }
@@ -174,72 +161,14 @@ export const calculateAuraColor = (songColors) => {
   return convert.hsl.rgb([normalizedHue, blendedSat, blendedLightness]);
 };
 
-export const getTop3Colors = async (songColors) => {
+export const getTop3Colors = async (songColors: RGB[] | null | undefined): Promise<RGB[]> => {
   if (!songColors?.length) {
     return [];
   }
   return getDistinctColors(songColors, 3);
 };
 
-export const getAuraStyleProfile = (colors) => {
-  const rgbColors = (colors || [])
-    .map((color) => toRgbColor(color))
-    .filter((color) => Array.isArray(color) && color.length === 3);
-
-  if (!rgbColors.length) {
-    return {
-      id: 'pastel-cute',
-      label: 'Pastel Cute',
-      description: 'Soft, playful, and airy tones with a warm mood.',
-      surfaceGradient:
-        'linear-gradient(132deg, rgba(255, 196, 223, 0.3) 0%, rgba(188, 214, 255, 0.3) 56%, rgba(213, 244, 238, 0.26) 100%)',
-    };
-  }
-
-  const metrics = rgbColors.reduce(
-    (acc, color) => {
-      const [, saturation, lightness] = toHsl(color);
-      acc.saturation += saturation;
-      acc.lightness += lightness;
-      acc.spread += getChannelSpread(color);
-      return acc;
-    },
-    { saturation: 0, lightness: 0, spread: 0 }
-  );
-
-  const count = rgbColors.length;
-  const avgSaturation = metrics.saturation / count;
-  const avgLightness = metrics.lightness / count;
-  const avgSpread = metrics.spread / count;
-  const colorEnergy = avgSaturation * 0.68 + avgSpread * 0.52 - Math.abs(avgLightness - 60) * 0.18;
-  const isNeon = (avgSaturation >= 68 && avgSpread >= 82 && avgLightness <= 66) || colorEnergy >= 102;
-
-  if (isNeon) {
-    return {
-      id: 'neon-cool',
-      label: 'Neon Cool',
-      description: 'High-energy, bold contrast, and electric glow.',
-      surfaceGradient:
-        'linear-gradient(132deg, rgba(128, 105, 255, 0.3) 0%, rgba(89, 225, 255, 0.28) 52%, rgba(255, 174, 217, 0.24) 100%)',
-    };
-  }
-
-  return {
-    id: 'pastel-cute',
-    label: 'Pastel Cute',
-    description: 'Soft, playful, and airy tones with a warm mood.',
-    surfaceGradient:
-      'linear-gradient(132deg, rgba(255, 196, 223, 0.3) 0%, rgba(188, 214, 255, 0.3) 56%, rgba(213, 244, 238, 0.26) 100%)',
-  };
-};
-
-export const getColorName = async (color) => {
-  const rgb = toRgbColor(color);
-  if (!rgb || rgb.some((channel) => !Number.isFinite(channel))) return 'Unknown';
-  return (await getColorNames([arrayToHex(rgb)]))[0];
-};
-
-export const arrayToHex = (rgbColor) => {
+export const arrayToHex = (rgbColor: readonly number[] | null | undefined): Hex => {
   if (!rgbColor) {
     return '';
   }

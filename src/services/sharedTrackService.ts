@@ -1,7 +1,10 @@
-const artwork = new Map();
-const isTrackId = (id) => typeof id === 'string' && /^[a-zA-Z0-9]{22}$/.test(id);
+import type { Track } from '../types';
 
-export async function loadSharedTrackArtwork(songs) {
+const artwork = new Map<string, Promise<string | null>>();
+const isTrackId = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-Z0-9]{22}$/.test(id);
+
+/** Fill in album art for shared tracks via Spotify's public oEmbed endpoint; no login needed. */
+export async function loadSharedTrackArtwork(songs: Track[]): Promise<Track[]> {
   return Promise.all(songs.map(async (song) => {
     if (!isTrackId(song.id)) return song; // Older links contain names only.
     if (!artwork.has(song.id)) {
@@ -12,7 +15,7 @@ export async function loadSharedTrackArtwork(songs) {
           const url = `https://open.spotify.com/track/${song.id}`;
           const response = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
           if (!response.ok) return null;
-          const { thumbnail_url: thumbnail } = await response.json();
+          const { thumbnail_url: thumbnail }: { thumbnail_url?: unknown } = await response.json();
           if (typeof thumbnail !== 'string') return null;
           const parsed = new URL(thumbnail);
           return parsed.protocol === 'https:' && /(^|\.)(scdn\.co|spotifycdn\.com)$/.test(parsed.hostname) ? thumbnail : null;
@@ -22,7 +25,10 @@ export async function loadSharedTrackArtwork(songs) {
       artwork.set(song.id, request);
       request.then((image) => {
         if (!image) artwork.delete(song.id);
-        if (artwork.size > 100) artwork.delete(artwork.keys().next().value);
+        if (artwork.size > 100) {
+          const oldest = artwork.keys().next().value;
+          if (oldest !== undefined) artwork.delete(oldest);
+        }
       });
     }
     const image = await artwork.get(song.id);
