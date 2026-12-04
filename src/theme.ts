@@ -1,6 +1,7 @@
-import { createTheme } from '@mui/material/styles';
+import { createTheme, type Theme } from '@mui/material/styles';
+import type { ColorMode } from './types';
 
-export const createAppTheme = (mode) => createTheme({
+export const createAppTheme = (mode: ColorMode): Theme => createTheme({
   palette: {
     mode,
     primary: { main: mode === 'dark' ? '#edac8d' : '#8a4429' },

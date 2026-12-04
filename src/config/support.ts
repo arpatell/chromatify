@@ -4,7 +4,14 @@ export const KOFI_URL = 'https://ko-fi.com/arpatell';
 
 const EVM_ADDRESS = '0x0b41B491E96cc626E009BAdDA83d535A94Ab4a85';
 
-export const SUPPORT_WALLETS = [
+export interface SupportWallet {
+  id: string;
+  label: string;
+  network: string;
+  address: string;
+}
+
+export const SUPPORT_WALLETS: readonly SupportWallet[] = [
   { id: 'sol', label: 'SOL', network: 'Solana', address: '8Vs3NX3pN7M7CjmgM6tENgef1LfJLHkWLn6SK3oPEX9r' },
   { id: 'eth', label: 'ETH', network: 'Ethereum', address: EVM_ADDRESS },
   { id: 'btc', label: 'BTC', network: 'Bitcoin', address: 'bc1p2l627u3gwyj55pnpn4pkrehvvrlwm6y74cnx006ztdnkut6vhtns0fy2c8' },
