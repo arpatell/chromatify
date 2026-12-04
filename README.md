@@ -6,13 +6,13 @@
 
 Chromatify reads your Spotify top tracks, pulls the colors out of their album art, and blends them into a single *aura*: a named color, a three-swatch palette, and a story-sized image you can share.
 
-[**Try it → chromatify.vercel.app**](https://chromatify.vercel.app)
-
 [![CI](https://github.com/arpatell/Chromatify/actions/workflows/ci.yml/badge.svg)](https://github.com/arpatell/Chromatify/actions/workflows/ci.yml)
 [![Live site](https://img.shields.io/website?url=https%3A%2F%2Fchromatify.vercel.app&label=live&up_message=online)](https://chromatify.vercel.app)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=black)
 [![License: PolyForm Strict 1.0.0](https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-8a4429)](LICENSE)
+
+**Try it at: [chromatify.vercel.app](https://chromatify.vercel.app)**
 
 <a href="https://chromatify.vercel.app"><img src="public/image.png" alt="Chromatify: 'Your music. In full color.' beside a lilac-to-peach aura card with three swatches" width="820" /></a>
 
