@@ -29,8 +29,12 @@
     "prebuild": "node ./scripts/generate-seo-assets.js",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "test:seo": "node --test scripts/seo/metadata.test.cjs"
+    "test:ci": "react-scripts test --watchAll=false --coverage",
+    "test:seo": "node --test scripts/seo/metadata.test.cjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src scripts --ext .ts,.tsx,.js,.cjs --max-warnings=0",
+    "check": "npm run typecheck && npm run lint && npm run test:ci && npm run test:seo",
+    "eject": "react-scripts eject"
   },
   "engines": {
     "node": "24.x"
@@ -39,6 +43,18 @@
     "extends": [
       "react-app",
       "react-app/jest"
+    ],
+    "overrides": [
+      {
+        "files": [
+          "**/*.test.ts",
+          "**/*.test.tsx"
+        ],
+        "rules": {
+          "testing-library/no-node-access": "off",
+          "testing-library/no-container": "off"
+        }
+      }
     ]
   },
   "browserslist": {
@@ -54,6 +70,7 @@
     ]
   },
   "devDependencies": {
+    "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^13.4.0",
     "@types/color-convert": "^1.9.0",
