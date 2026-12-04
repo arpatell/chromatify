@@ -33,6 +33,18 @@ Chromatify turns the songs you play most on Spotify into color. It pulls the col
 
 Chromatify looks at the album cover of each of your top tracks and picks its most vivid color. Songs higher in your top tracks count for more. Those colors are blended into your aura, which is kept bright so it never turns muddy, and your three most distinct colors become your palette.
 
+```mermaid
+flowchart LR
+  A[Spotify top 12 tracks] --> B[Album art]
+  B -->|ColorThief palette| C[Most vibrant color per track]
+  C -->|weight by rank| D[Color pool]
+  D -->|circular hue mean,<br/>saturation & lightness clamps| E[Aura color]
+  C -->|top 3 distinct| F[Palette]
+  E & F --> G[Deterministic name]
+  F -->|Color.pizza or local catalog| H[Swatch names]
+  E & F & G & H --> I[Aura card · PNG · share link]
+```
+
 ## Privacy
 
 - **Chromatify doesn't collect your data.** There are no accounts, no database and no server. Everything runs in your browser and talks directly to Spotify.
