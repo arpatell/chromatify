@@ -1,8 +1,9 @@
 @font-face {
-  font-family: Manrope;
-  src: url('./manrope-latin.woff2') format('woff2');
+  font-family: Archivo;
+  src: url('./archivo-variable-latin.woff2') format('woff2');
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-display: swap;
 }
 @font-face {
@@ -10,5 +11,15 @@
   src: url('./barlow-condensed-900-latin.woff2') format('woff2');
   font-style: normal;
   font-weight: 900;
+  font-display: swap;
+}
+/* Archivo locked to its widest cut. The export PNG uses it because html2canvas cannot
+   draw font-stretch; a face whose stretch range is a single value is always drawn at it. */
+@font-face {
+  font-family: 'Archivo Expanded';
+  src: url('./archivo-variable-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 125%;
   font-display: swap;
 }
