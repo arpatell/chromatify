@@ -14,7 +14,6 @@ Chromatify reads your Spotify top tracks, pulls the colors out of their album ar
 
 **Try it at: [chromatify.vercel.app](https://chromatify.vercel.app)**
 
-<a href="https://chromatify.vercel.app"><img src="public/image.png" alt="Chromatify: 'Your music. In full color.' beside a lilac-to-peach aura card with three swatches" width="820" /></a>
 
 </div>
 
