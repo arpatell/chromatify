@@ -2,7 +2,7 @@
 
 # Chromatify
 
-**Your music, in full color.**
+**Discover your musical aura.**
 
 Chromatify reads your Spotify top tracks, pulls the colors out of their album art, and blends them into a single *aura*: a named color, a three-swatch palette, and a story-sized image you can share.
 
@@ -24,7 +24,7 @@ Chromatify reads your Spotify top tracks, pulls the colors out of their album ar
 - **Named colors.** Each aura gets a stable two-word title (for example, *Velvet Echo*). Every swatch is named by [Color.pizza](https://color.pizza), with an offline catalog as a fallback.
 - **Share anywhere.** Export a 1080 × 1920 PNG for stories, use the native share sheet, or copy a link. Anyone can open the link without a Spotify account.
 - **Shared links keep the creator.** Re-shared links still carry the original owner's display name and creation date, and track artwork loads from Spotify's public oEmbed endpoint.
-- **Built for phones.** Works by touch and keyboard, honours reduced-motion, starts in dark mode and remembers your light/dark choice.
+- **Built for phones.** Works by touch and keyboard, and honours reduced-motion: the animated color fields hold still, and slow down on low-power devices.
 - **Private by design.** Uses PKCE OAuth with no client secret and requests only the `user-top-read` scope. Analytics never see query strings, and Color.pizza only ever receives hex values.
 
 ## How it works
@@ -51,7 +51,7 @@ flowchart LR
 
 | Layer | Choice |
 | --- | --- |
-| UI | React 18, MUI 7 (dialogs, snackbar, theme), hand-written CSS with custom properties |
+| UI | React 18, MUI 7 (dialogs, snackbar, theme), hand-written CSS with custom properties, a WebGL shader for the animated color fields |
 | Language | TypeScript (strict) |
 | Data | Spotify Web API (PKCE), Spotify oEmbed, Color.pizza |
 | Imaging | ColorThief for extraction, html2canvas for PNG export |
@@ -63,17 +63,18 @@ flowchart LR
 
 ```text
 src/
-├── App.tsx                 # Shell: auth/shared-link routing, theme, header, support dialog
+├── App.tsx                 # Shell: auth/shared-link routing, header, backdrop, support and privacy dialogs
 ├── components/             # Login, Dashboard, AuraSleeve (card, palette, export card), SharePanel…
 ├── services/
 │   ├── spotifyService.ts   # Top tracks, recently-played paging, per-track colors
 │   ├── colorService.ts     # Vibrancy scoring, aura blending, hex helpers
 │   ├── auraService.ts      # Orchestrates the pipeline into an AuraResult
 │   ├── auraNaming.ts       # Deterministic aura titles
+│   ├── thermal.ts          # WebGL thermal color fields, contrast helpers
 │   ├── colorNamesService.ts# Color.pizza lookup + CIELAB nearest-name fallback
 │   ├── profileService.ts   # Public display name only
 │   └── sharedTrackService.ts # Artwork for shared links via oEmbed
-├── hooks/                  # useSpotifyAuth (PKCE exchange), useColorMode
+├── hooks/                  # useSpotifyAuth (PKCE exchange)
 ├── config/                 # Spotify client + redirect, site origin, support links
 ├── utils/                  # Share-link encode/decode, analytics sanitizer
 ├── types/                  # Shared domain types (RGB, Track, AuraResult…)
@@ -126,13 +127,13 @@ All are optional.
 
 ## Testing
 
-The suite has 73 Jest tests plus 4 `node:test` tests. They run on every push and pull request. Coverage includes:
+The suite has 82 Jest tests plus 4 `node:test` tests. They run on every push and pull request. Coverage includes:
 
 - **Auth:** the PKCE challenge matches the verifier, only the approved scope is requested, the token exchange never sends a client secret, and expired tokens are discarded.
 - **Spotify paging:** listen counts stay inside the time range, the cursor advances, paging stops at the range boundary, and a 401 signs you out.
 - **Color pipeline:** vibrant output for mixed and neutral-heavy palettes, rank and play-count weighting, deterministic names, and Color.pizza batching, caching and offline fallback.
 - **Sharing:** links round-trip, invalid colors are rejected, older link formats still load, and account identifiers never leak.
-- **UI:** login, shared, signed-in and expired-token routing, the theme toggle, readable text contrast on every sleeve, and reduced-motion handling.
+- **UI:** login, shared, signed-in and expired-token routing, the privacy dialog, readable text contrast on every sleeve, and reduced-motion handling.
 
 ## Privacy
 
