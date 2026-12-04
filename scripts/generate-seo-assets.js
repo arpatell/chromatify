@@ -19,8 +19,8 @@ function generateSeoAssets({ publicDir = path.resolve(__dirname, '../public'), s
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#121719" />
-  <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="theme-color" content="#141414" />
+  <link rel="preload" href="/fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="stylesheet" href="/about.css" />
   <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />

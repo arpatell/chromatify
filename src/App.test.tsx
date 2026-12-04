@@ -28,7 +28,7 @@ afterAll(() => {
 test('signed-out visitors see the Spotify connect screen with a sample aura', async () => {
   render(<App />);
   await paletteNamesSettled();
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your music.In full color.');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Discover your musical aura.');
   expect(screen.getByRole('button', { name: 'Connect Spotify' })).toBeEnabled();
   expect(screen.getByLabelText('Top three colors')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument();
@@ -61,10 +61,18 @@ test('an expired token is discarded', async () => {
   expect(localStorage.getItem('spotify_access_token')).toBeNull();
 });
 
-test('the theme toggle switches between dark and light', async () => {
+test('the footer privacy link explains what is and is not collected', async () => {
   render(<App />);
   await paletteNamesSettled();
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }));
-  expect(document.documentElement.dataset.theme).toBe('light');
-  expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Privacy' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Privacy' });
+  expect(dialog).toHaveTextContent('We don’t collect your data.');
+  expect(dialog).toHaveTextContent('Sign-in happens on Spotify.');
+  expect(screen.getByRole('link', { name: /Apps page/ })).toHaveAttribute('href', 'https://www.spotify.com/account/apps/');
+});
+
+test('the app is dark-only, with no theme toggle', async () => {
+  render(<App />);
+  await paletteNamesSettled();
+  expect(screen.queryByRole('button', { name: /Switch to (light|dark) mode/ })).not.toBeInTheDocument();
 });

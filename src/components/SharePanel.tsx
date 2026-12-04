@@ -26,10 +26,11 @@ export default function SharePanel({ result, notify }: SharePanelProps) {
     const prepare = async () => {
       try {
         await Promise.all([document.fonts?.ready, getColorNames(result.top3Colors)]);
-        // Let the palette's async names commit before capturing the card.
+        // Let the palette's async names and the export fonts settle before capturing the card.
+        await document.fonts?.ready;
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         if (cancelled || !cardRef.current) return;
-        const canvas = await html2canvas(cardRef.current, { scale: 3, backgroundColor: '#121719', useCORS: true, logging: false });
+        const canvas = await html2canvas(cardRef.current, { scale: 3, backgroundColor: '#141414', useCORS: true, logging: false });
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('Image export failed');
         if (!cancelled) setPrepared({ result, file: new File([blob], `chromatify-${result.timeRange}.png`, { type: 'image/png' }) });
@@ -75,7 +76,7 @@ export default function SharePanel({ result, notify }: SharePanelProps) {
 
   return (
     <section className="share-section" id="share" aria-labelledby="share-title">
-      <div className="share-copy"><h2 id="share-title">Good music. Great colors.<br />Pass it on.</h2><p>A little piece of your listening taste, ready to go anywhere.</p></div>
+      <div className="share-copy"><h2 id="share-title">Share it</h2><p>A story-sized image, or a link anyone can open.</p></div>
       <div className="share-tools">
         <div className="share-preview" aria-label="Aura image preview"><AuraExportCard result={result} /></div>
         <div className="share-controls">

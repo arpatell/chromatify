@@ -3,8 +3,8 @@
   "name": "Chromatify",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#121719",
-  "background_color": "#121719",
+  "theme_color": "#141414",
+  "background_color": "#141414",
   "icons": [
     {
       "src": "favicon.svg",

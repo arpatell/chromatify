@@ -21,7 +21,7 @@ export default function SupportDialog({ open, onClose, notify }: SupportDialogPr
     catch { notify('Copy is unavailable. Select and copy the address below.'); }
   };
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" className="support-dialog" aria-labelledby="support-title">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" className="app-dialog support-dialog" aria-labelledby="support-title">
       <DialogTitle id="support-title" component="div"><div className="dialog-heading"><h2>{cryptoOpen ? 'Support with crypto' : 'Keep the colors flowing.'}</h2><button type="button" className="icon-button" onClick={onClose} aria-label="Close support"><Icon name="close" /></button></div></DialogTitle>
       <DialogContent>
         {!cryptoOpen && <><p className="support-intro">Enjoying Chromatify? Buy me a coffee to support development. Feedback and ideas are welcome on Ko-fi, too.</p>
@@ -31,7 +31,7 @@ export default function SupportDialog({ open, onClose, notify }: SupportDialogPr
           <h3>Choose a network</h3>
           <div className="network-options">{SUPPORT_WALLETS.map((item) => <button type="button" key={item.id} className="network-option" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.label}</button>)}</div>
           <figure className="wallet-qr">
-            <div className="wallet-qr-code"><QRCodeSVG value={wallet.address} size={200} level="M" marginSize={4} bgColor="#edf0e8" fgColor="#121719" title={`${wallet.network} wallet QR code`} /></div>
+            <div className="wallet-qr-code"><QRCodeSVG value={wallet.address} size={200} level="M" marginSize={4} bgColor="#f4f1ea" fgColor="#141414" title={`${wallet.network} wallet QR code`} /></div>
             <figcaption><strong>{wallet.network}</strong><span>Scan to copy the wallet address.</span></figcaption>
           </figure>
           <label className="wallet-label" htmlFor="wallet-address">{wallet.network} wallet address</label>
